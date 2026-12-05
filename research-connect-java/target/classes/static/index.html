@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResearchConnect — Academic & Industry Collaborator Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- AUTH SCREEN (Shown when logged out) -->
+    <div id="authSection" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+            <div class="flex items-center gap-3 mb-6">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold text-xl">R</div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900">ResearchConnect</h1>
+                    <p class="text-xs text-slate-500">Java Spring Boot + MySQL Edition</p>
+                </div>
+            </div>
+
+            <div class="flex border-b border-slate-200 mb-6">
+                <button id="tabLogin" onclick="toggleAuthMode('login')" class="flex-1 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600">Sign In</button>
+                <button id="tabRegister" onclick="toggleAuthMode('register')" class="flex-1 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500">Create Account</button>
+            </div>
+
+            <div id="authError" class="hidden mb-4 p-3 rounded-lg bg-red-50 text-red-600 text-xs font-medium"></div>
+
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Email Address</label>
+                    <input id="loginEmail" type="email" required value="sushant@terna.edu" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+                    <input id="loginPassword" type="password" required value="123456" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">Sign In to Workspace</button>
+                <p class="text-[11px] text-slate-400 text-center">Demo Account pre-filled (sushant@terna.edu / 123456)</p>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" onsubmit="handleRegister(event)" class="hidden space-y-3">
+                <input id="regName" required placeholder="Full Name (e.g., Sushant Sonawane)" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                <input id="regEmail" type="email" required placeholder="Email Address" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                <input id="regPassword" type="password" required placeholder="Create Password" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                <input id="regInstitution" required placeholder="University / Organization" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                <input id="regRole" required placeholder="Role (e.g., CS Student, Research Fellow)" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                <input id="regSkills" required placeholder="Skills (comma-separated: Java, ML, NLP)" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                <input id="regInterests" required placeholder="Research Interests (Big Data, AI, Web3)" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                <button type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">Register & Launch</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP WORKSPACE (Shown when logged in) -->
+    <div id="appSection" class="hidden min-h-screen flex flex-col">
+        <!-- Navbar -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold">R</div>
+                    <span class="font-bold text-lg text-slate-900">ResearchConnect</span>
+                </div>
+
+                <!-- Logged-in User Info + Logout -->
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden sm:block">
+                        <p id="navUserName" class="text-sm font-semibold text-slate-900"></p>
+                        <p id="navUserInst" class="text-xs text-slate-500"></p>
+                    </div>
+                    <button onclick="logout()" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">Logout</button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="max-w-6xl mx-auto px-4 flex gap-6 border-t border-slate-100">
+                <button onclick="switchTab('discover')" id="nav-discover" class="py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600">Discover & Match</button>
+                <button onclick="switchTab('projects')" id="nav-projects" class="py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Research Projects</button>
+                <button onclick="switchTab('requests')" id="nav-requests" class="py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">Collaboration Requests <span id="reqBadge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-700">0</span></button>
+                <button onclick="switchTab('profile')" id="nav-profile" class="py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">My Profile</button>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto px-4 py-8 w-full flex-1">
+            <!-- TAB 1: DISCOVER & MATCH -->
+            <section id="view-discover">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Recommended Collaborators</h2>
+                        <p class="text-sm text-slate-500">Ranked live using Jaccard Similarity on your skills & research interests</p>
+                    </div>
+                    <input id="searchInput" onkeyup="renderMatches()" placeholder="Filter by name, skill, or university..." class="px-4 py-2 rounded-lg border border-slate-300 text-sm w-full sm:w-72 bg-white">
+                </div>
+                <div id="matchesGrid" class="grid md:grid-cols-2 gap-5"></div>
+            </section>
+
+            <!-- TAB 2: RESEARCH PROJECTS -->
+            <section id="view-projects" class="hidden">
+                <div class="grid lg:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 h-fit">
+                        <h3 class="font-bold text-slate-900 mb-4">Post New Research Project</h3>
+                        <form onsubmit="createProject(event)" class="space-y-3">
+                            <input id="projTitle" required placeholder="Project Title" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                            <textarea id="projDesc" required rows="3" placeholder="Abstract / Problem Statement" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+                            <input id="projSkills" required placeholder="Required Skills (e.g., Java, ML, NLP)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                            <button type="submit" class="w-full py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Publish Project</button>
+                        </form>
+                    </div>
+                    <div id="projectsList" class="lg:col-span-2 space-y-4"></div>
+                </div>
+            </section>
+
+            <!-- TAB 3: COLLABORATION REQUESTS -->
+            <section id="view-requests" class="hidden">
+                <h2 class="text-xl font-bold text-slate-900 mb-4">Collaboration Requests</h2>
+                <div id="requestsList" class="space-y-4"></div>
+            </section>
+
+            <!-- TAB 4: MY PROFILE -->
+            <section id="view-profile" class="hidden max-w-2xl">
+                <div class="bg-white p-6 rounded-xl border border-slate-200">
+                    <h2 class="text-xl font-bold text-slate-900 mb-4">Edit Researcher Profile</h2>
+                    <form onsubmit="updateProfile(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name</label>
+                            <input id="profName" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div class="grid sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Institution</label>
+                                <input id="profInst" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Role / Title</label>
+                                <input id="profRole" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Bio</label>
+                            <textarea id="profBio" rows="2" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Technical Skills (comma-separated)</label>
+                            <input id="profSkills" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Research Interests (comma-separated)</label>
+                            <input id="profInterests" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm">
+                        </div>
+                        <button type="submit" class="px-6 py-2.5 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700">Save Changes & Recalculate Matches</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        let currentUser = JSON.parse(localStorage.getItem('rc_user') || 'null');
+        let cachedMatches = [];
+
+        function toggleAuthMode(mode) {
+            document.getElementById('authError').classList.add('hidden');
+            if (mode === 'login') {
+                document.getElementById('loginForm').classList.remove('hidden');
+                document.getElementById('registerForm').classList.add('hidden');
+                document.getElementById('tabLogin').className = 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600';
+                document.getElementById('tabRegister').className = 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500';
+            } else {
+                document.getElementById('loginForm').classList.add('hidden');
+                document.getElementById('registerForm').classList.remove('hidden');
+                document.getElementById('tabRegister').className = 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600';
+                document.getElementById('tabLogin').className = 'flex-1 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500';
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: document.getElementById('loginEmail').value,
+                    password: document.getElementById('loginPassword').value
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                const err = document.getElementById('authError');
+                err.textContent = data.error || 'Login failed';
+                err.classList.remove('hidden');
+                return;
+            }
+            setSession(data);
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('regName').value,
+                    email: document.getElementById('regEmail').value,
+                    password: document.getElementById('regPassword').value,
+                    institution: document.getElementById('regInstitution').value,
+                    roleTitle: document.getElementById('regRole').value,
+                    bio: 'Researcher on ResearchConnect',
+                    skills: document.getElementById('regSkills').value,
+                    researchInterests: document.getElementById('regInterests').value
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                const err = document.getElementById('authError');
+                err.textContent = data.error || 'Registration failed';
+                err.classList.remove('hidden');
+                return;
+            }
+            setSession(data);
+        }
+
+        function setSession(user) {
+            currentUser = user;
+            localStorage.setItem('rc_user', JSON.stringify(user));
+            initApp();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('rc_user');
+            document.getElementById('appSection').classList.add('hidden');
+            document.getElementById('authSection').classList.remove('hidden');
+        }
+
+        function switchTab(tab) {
+            ['discover', 'projects', 'requests', 'profile'].forEach(t => {
+                document.getElementById('view-' + t).classList.add('hidden');
+                document.getElementById('nav-' + t).className = 'py-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+            });
+            document.getElementById('view-' + tab).classList.remove('hidden');
+            document.getElementById('nav-' + tab).className = 'py-3 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600';
+        }
+
+        async function initApp() {
+            if (!currentUser) return;
+            document.getElementById('authSection').classList.add('hidden');
+            document.getElementById('appSection').classList.remove('hidden');
+
+            document.getElementById('navUserName').textContent = currentUser.name;
+            document.getElementById('navUserInst').textContent = `${currentUser.roleTitle || 'Researcher'} • ${currentUser.institution}`;
+
+            document.getElementById('profName').value = currentUser.name;
+            document.getElementById('profInst').value = currentUser.institution;
+            document.getElementById('profRole').value = currentUser.roleTitle || '';
+            document.getElementById('profBio').value = currentUser.bio || '';
+            document.getElementById('profSkills').value = currentUser.skills || '';
+            document.getElementById('profInterests').value = currentUser.researchInterests || '';
+
+            await Promise.all([loadMatches(), loadProjects(), loadRequests()]);
+        }
+
+        async function loadMatches() {
+            const res = await fetch(`/api/researchers/${currentUser.id}/recommendations`);
+            cachedMatches = await res.json();
+            renderMatches();
+        }
+
+        function renderMatches() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const grid = document.getElementById('matchesGrid');
+            const filtered = cachedMatches.filter(m => {
+                const r = m.researcher;
+                return r.name.toLowerCase().includes(q) ||
+                       (r.institution || '').toLowerCase().includes(q) ||
+                       (r.skills || '').toLowerCase().includes(q);
+            });
+
+            grid.innerHTML = filtered.map(m => {
+                const r = m.researcher;
+                const shared = m.sharedKeywords || [];
+                const skillsHtml = (r.skills || '').split(',').map(s => {
+                    const clean = s.trim();
+                    const isShared = shared.includes(clean.toLowerCase());
+                    return `<span class="px-2.5 py-1 rounded-md text-xs font-medium ${isShared ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-600'}">${clean}</span>`;
+                }).join('');
+
+                return `
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-base">${r.name}</h3>
+                                <p class="text-xs text-slate-500">${r.roleTitle || 'Researcher'} • ${r.institution}</p>
+                            </div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${m.matchScore}% Match</span>
+                        </div>
+                        <p class="text-xs text-slate-600 my-3">${r.bio || ''}</p>
+                        <div class="flex flex-wrap gap-1.5 mb-4">${skillsHtml}</div>
+                    </div>
+                    <button onclick="sendDirectRequest(${r.id}, '${r.name.replace(/'/g, "\'")}')" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-indigo-600 text-white text-xs font-semibold transition">Send Collaboration Request</button>
+                </div>`;
+            }).join('');
+        }
+
+        async function sendDirectRequest(receiverId, receiverName) {
+            await fetch('/api/requests', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    senderId: currentUser.id,
+                    senderName: currentUser.name,
+                    senderInstitution: currentUser.institution,
+                    receiverId: receiverId,
+                    receiverName: receiverName,
+                    projectTitle: 'Direct Research Collaboration',
+                    message: `Hi ${receiverName}, our research interests align well. Would love to collaborate!`
+                })
+            });
+            alert('Collaboration request sent to ' + receiverName + '!');
+            loadRequests();
+        }
+
+        async function loadProjects() {
+            const res = await fetch('/api/projects');
+            const projects = await res.json();
+            document.getElementById('projectsList').innerHTML = projects.map(p => `
+                <div class="bg-white p-6 rounded-xl border border-slate-200">
+                    <div class="flex justify-between items-start mb-2">
+                        <h4 class="font-bold text-slate-900">${p.title}</h4>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">${p.status}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-3">Lead: <strong>${p.ownerName}</strong> (${p.ownerInstitution})</p>
+                    <p class="text-sm text-slate-600 mb-4">${p.description}</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-indigo-600 font-medium">Skills: ${p.requiredSkills}</span>
+                        ${p.ownerId !== currentUser.id ? `<button onclick="applyProject(${p.id}, '${p.title.replace(/'/g, "\'")}', ${p.ownerId}, '${p.ownerName.replace(/'/g, "\'")}')" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Apply to Collaborate</button>` : '<span class="text-xs text-slate-400">Your Project</span>'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function createProject(e) {
+            e.preventDefault();
+            await fetch('/api/projects', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: document.getElementById('projTitle').value,
+                    description: document.getElementById('projDesc').value,
+                    requiredSkills: document.getElementById('projSkills').value,
+                    ownerId: currentUser.id,
+                    ownerName: currentUser.name,
+                    ownerInstitution: currentUser.institution
+                })
+            });
+            e.target.reset();
+            loadProjects();
+        }
+
+        async function applyProject(projId, title, ownerId, ownerName) {
+            await fetch('/api/requests', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    senderId: currentUser.id,
+                    senderName: currentUser.name,
+                    senderInstitution: currentUser.institution,
+                    receiverId: ownerId,
+                    receiverName: ownerName,
+                    projectId: projId,
+                    projectTitle: title,
+                    message: `Interested in joining your project: ${title}`
+                })
+            });
+            alert('Application sent to ' + ownerName + '!');
+            loadRequests();
+        }
+
+        async function loadRequests() {
+            const res = await fetch(`/api/requests/user/${currentUser.id}`);
+            const reqs = await res.json();
+            const incomingPending = reqs.filter(r => r.receiverId === currentUser.id && r.status === 'PENDING');
+            document.getElementById('reqBadge').textContent = incomingPending.length;
+
+            document.getElementById('requestsList').innerHTML = reqs.length ? reqs.map(r => {
+                const isIncoming = r.receiverId === currentUser.id;
+                return `
+                <div class="bg-white p-5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider ${isIncoming ? 'text-indigo-600' : 'text-slate-400'}">${isIncoming ? 'Incoming Request' : 'Sent Request'}</span>
+                        <h4 class="font-bold text-slate-900">${isIncoming ? r.senderName + ' (' + r.senderInstitution + ')' : 'To: ' + r.receiverName}</h4>
+                        <p class="text-xs text-slate-500">Topic: <strong>${r.projectTitle}</strong></p>
+                        <p class="text-sm text-slate-600 mt-1">"${r.message}"</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${isIncoming && r.status === 'PENDING' ? `
+                            <button onclick="respondReq(${r.id}, 'ACCEPTED')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Accept</button>
+                            <button onclick="respondReq(${r.id}, 'REJECTED')" class="px-3.5 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-semibold">Decline</button>
+                        ` : `<span class="px-3 py-1 rounded-full text-xs font-bold ${r.status === 'ACCEPTED' ? 'bg-emerald-100 text-emerald-700' : r.status === 'REJECTED' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}">${r.status}</span>`}
+                    </div>
+                </div>`;
+            }).join('') : '<p class="text-sm text-slate-500">No collaboration requests yet.</p>';
+        }
+
+        async function respondReq(id, status) {
+            await fetch(`/api/requests/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status })
+            });
+            loadRequests();
+        }
+
+        async function updateProfile(e) {
+            e.preventDefault();
+            const res = await fetch(`/api/researchers/${currentUser.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: document.getElementById('profName').value,
+                    institution: document.getElementById('profInst').value,
+                    roleTitle: document.getElementById('profRole').value,
+                    bio: document.getElementById('profBio').value,
+                    skills: document.getElementById('profSkills').value,
+                    researchInterests: document.getElementById('profInterests').value
+                })
+            });
+            const updated = await res.json();
+            setSession(updated);
+            alert('Profile updated & match scores recalculated!');
+        }
+
+        if (currentUser) initApp();
+    </script>
+</body>
+</html>

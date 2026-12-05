@@ -1,0 +1,10 @@
+com\researchconnect\repository\RequestRepository.class
+com\researchconnect\model\CollaborationRequest.class
+com\researchconnect\service\RecommendationService.class
+com\researchconnect\repository\ResearcherRepository.class
+com\researchconnect\controller\ResearchController.class
+com\researchconnect\model\ResearchProject.class
+com\researchconnect\config\DataSeeder.class
+com\researchconnect\model\Researcher.class
+com\researchconnect\ResearchConnectApplication.class
+com\researchconnect\repository\ProjectRepository.class
